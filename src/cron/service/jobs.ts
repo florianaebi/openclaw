@@ -80,7 +80,12 @@ export function recomputeNextRuns(state: CronServiceState) {
       );
       job.state.runningAtMs = undefined;
     }
-    job.state.nextRunAtMs = computeJobNextRunAtMs(job, now);
+    // IMPORTANT: do not blindly recompute nextRunAtMs for recurring jobs here.
+    // If we always set it to the *next* future run, an overdue job will never be considered "due"
+    // (and will never run). Only compute when missing, or for one-shot "at" jobs.
+    if (job.schedule.kind === "at" || typeof job.state.nextRunAtMs !== "number") {
+      job.state.nextRunAtMs = computeJobNextRunAtMs(job, now);
+    }
   }
 }
 
